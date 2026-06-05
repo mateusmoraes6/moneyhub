@@ -30,14 +30,18 @@ const ExpenseIncomeChart: React.FC = () => {
       groupedByMonth[monthKey] = { income: 0, expense: 0 };
     }
 
-    // Somar transações por mês e tipo
+    const todayStr = new Date().toLocaleDateString('en-CA');
+
+    // Somar apenas movimentações já ocorridas ou com data até hoje (exclui agendamentos futuros no mês corrente)
     transactions.forEach(transaction => {
+      if (transaction.date > todayStr) return;
       const monthKey = transaction.date.slice(0, 7);
       if (groupedByMonth[monthKey]) {
+        const amount = Number(transaction.amount);
         if (transaction.type === 'income') {
-          groupedByMonth[monthKey].income += transaction.amount;
+          groupedByMonth[monthKey].income += amount;
         } else {
-          groupedByMonth[monthKey].expense += transaction.amount;
+          groupedByMonth[monthKey].expense += amount;
         }
       }
     });
@@ -171,7 +175,7 @@ const ExpenseIncomeChart: React.FC = () => {
     <div className="bg-gray-900 rounded-2xl shadow-sm border border-gray-800 flex flex-col h-full">
       <div className="px-6 py-5 border-b border-gray-800/50">
         <h3 className="text-base font-semibold text-white">Fluxo de Caixa Anual</h3>
-        <p className="text-xs text-gray-500 mt-1">Comparativo mensal de entradas e saídas</p>
+        <p className="text-xs text-gray-500 mt-1">Comparativo mensal de entradas e saídas (até a data de hoje)</p>
       </div>
       <div className="p-4 flex-1 min-h-[300px]">
         <Bar options={options} data={data} />

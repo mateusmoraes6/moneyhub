@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import { Transaction } from '../types';
+import { ACCOUNTS_REFRESH_EVENT } from '../constants/appEvents';
 
 interface TransactionSummary {
   balance: number;
@@ -15,6 +16,7 @@ interface TransactionsContextType {
   deleteTransaction: (id: string, isGrouped?: boolean) => Promise<void>;
   loading: boolean;
   error: string | null;
+  /** Receitas, despesas e balanço apenas do mês civil atual (data da transação). */
   summary: TransactionSummary;
   isAuthenticated: boolean;
   user: any;
@@ -126,12 +128,10 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
       }
 
-      // Recarregar transações após processamento
+      // Recarregar transações e sincronizar saldos no AccountsContext (listener do evento)
       if (pendingTxs.length > 0) {
         await fetchTransactions();
-        // O ideal seria também recarregar as contas, mas o AccountsContext fará isso se houver subscription ou refresh manual
-        // Como estamos no TransactionsContext, não temos acesso direto ao refreshAccounts aqui sem circularidade.
-        // Mas como é 'on mount' ou 'on load', o app provavelmente vai sincronizar.
+        window.dispatchEvent(new CustomEvent(ACCOUNTS_REFRESH_EVENT));
       }
 
     } catch (err) {
@@ -270,11 +270,13 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   };
 
-  // Calculate financial summary from transactions
   const summary = useMemo(() => {
     const initialSummary = { income: 0, expenses: 0, balance: 0 };
+    const now = new Date();
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     return transactions.reduce((acc, transaction) => {
+      if (transaction.date.slice(0, 7) !== currentMonthKey) return acc;
       const amount = Number(transaction.amount);
       if (transaction.type === 'income') {
         acc.income += amount;

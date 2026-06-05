@@ -11,8 +11,9 @@ const FutureProjectionCard: React.FC = () => {
     const nextMonthDate = useMemo(() => addMonths(new Date(), 1), []);
 
     const nextMonthStats = useMemo(() => {
+        const todayStr = new Date().toLocaleDateString('en-CA');
         const nextMonthTransactions = transactions.filter(t =>
-            isSameMonth(parseISO(t.date), nextMonthDate)
+            isSameMonth(parseISO(t.date), nextMonthDate) && t.date > todayStr
         );
 
         const total = nextMonthTransactions.reduce((acc, t) => {

@@ -14,10 +14,14 @@ const FutureTransactions: React.FC = () => {
     };
 
     const filteredTransactions = useMemo(() => {
-        return transactions.filter(t => {
-            const tDate = parseISO(t.date);
-            return isSameMonth(tDate, selectedDate);
-        }).sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime());
+        const todayStr = new Date().toLocaleDateString('en-CA');
+        return transactions
+            .filter(t => {
+                const tDate = parseISO(t.date);
+                if (!isSameMonth(tDate, selectedDate)) return false;
+                return t.date > todayStr;
+            })
+            .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime());
     }, [transactions, selectedDate]);
 
     const stats = useMemo(() => {
@@ -148,7 +152,7 @@ const FutureTransactions: React.FC = () => {
                             <Calendar className="w-8 h-8 text-gray-500" />
                         </div>
                         <h3 className="text-white font-medium mb-2">Sem lançamentos previstos</h3>
-                        <p className="text-gray-400">Não há gastos futuros registrados para este mês.</p>
+                        <p className="text-gray-400">Não há lançamentos com data futura neste mês.</p>
                     </div>
                 ) : (
                     <div className="divide-y divide-gray-800">
@@ -169,8 +173,14 @@ const FutureTransactions: React.FC = () => {
                                         <p className="font-bold text-gray-100 truncate text-base sm:text-lg">
                                             {transaction.description}
                                         </p>
-                                        <span className="font-black text-red-400 whitespace-nowrap text-lg">
-                                            - {formatCurrency(Number(transaction.amount))}
+                                        <span
+                                            className={`font-black whitespace-nowrap text-lg ${transaction.type === 'income'
+                                                ? 'text-emerald-400'
+                                                : 'text-red-400'
+                                                }`}
+                                        >
+                                            {transaction.type === 'income' ? '+' : '-'}
+                                            {formatCurrency(Number(transaction.amount))}
                                         </span>
                                     </div>
 

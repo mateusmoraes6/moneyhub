@@ -49,7 +49,7 @@ const FinancialSummary: React.FC<{ totalBalance: number }> = ({ totalBalance }) 
           <p className="text-xs text-gray-500 mt-1">Saldo acumulado em todas as contas</p>
         </div>
 
-        {/* Monthly Flow Section (Income vs Expenses) */}
+        {/* Fluxo do mês civil atual */}
         <div className="grid grid-cols-2 gap-4 relative mt-2">
           {/* Divider */}
           <div className="absolute left-1/2 top-2 bottom-2 w-px bg-gradient-to-b from-transparent via-gray-700/50 to-transparent"></div>
@@ -76,6 +76,7 @@ const FinancialSummary: React.FC<{ totalBalance: number }> = ({ totalBalance }) 
             </div>
           </div>
         </div>
+        <p className="text-[11px] text-gray-500 -mt-1">Receitas e despesas com data no mês atual.</p>
 
         {/* Monthly Balance Indicator */}
         <div className={`mt-1 py-2 px-3 rounded-lg border flex items-center justify-between text-sm transition-colors duration-300 ${isPositiveWindow

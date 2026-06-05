@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 import { Card, AccountsContextType, BankAccountSummary } from '../types';
 import { supabase } from '../supabaseClient';
-import { useTransactions } from './TransactionsContext'; // ajuste o caminho se necessário
+import { useTransactions } from './TransactionsContext';
+import { ACCOUNTS_REFRESH_EVENT } from '../constants/appEvents';
 
 const AccountsContext = createContext<AccountsContextType | undefined>(undefined);
 
@@ -97,6 +98,15 @@ export const AccountsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => {
       subscription.unsubscribe();
     };
+  }, [fetchAccounts, fetchCards]);
+
+  useEffect(() => {
+    const refresh = () => {
+      void fetchAccounts();
+      void fetchCards();
+    };
+    window.addEventListener(ACCOUNTS_REFRESH_EVENT, refresh);
+    return () => window.removeEventListener(ACCOUNTS_REFRESH_EVENT, refresh);
   }, [fetchAccounts, fetchCards]);
 
   // Adicionar conta
