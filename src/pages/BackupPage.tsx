@@ -5,6 +5,7 @@ import {
   ClipboardCopy,
   Database,
   Download,
+  FileCode,
   HardDrive,
   Loader2,
   Shield,
@@ -163,6 +164,8 @@ const BackupPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [copying, setCopying] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [exportingSchema, setExportingSchema] = useState(false);
+  const [schemaExported, setSchemaExported] = useState(false);
   const [stats, setStats] = useState<ExportStats | null>(null);
   const [lastPayload, setLastPayload] = useState<BackupPayload | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -261,6 +264,114 @@ const BackupPage: React.FC = () => {
     }
   };
 
+  const handleExportSchema = async () => {
+    setExportingSchema(true);
+    setSchemaExported(false);
+    setGlobalError(null);
+
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError) throw authError;
+      if (!user) throw new Error('Usuário não autenticado.');
+
+      console.log('Exportando estrutura do banco para usuário:', user.id);
+
+      const schemaInfo: Record<string, unknown>[] = [];
+
+      for (const table of BACKUP_TABLES) {
+        console.log('Exportando estrutura da tabela:', table.name);
+        try {
+          // Fetch just first row to discover columns
+          let query = (supabase as any).from(table.name).select('*');
+          if (table.filterByUser) {
+            query = query.eq('user_id', user.id);
+          }
+          const { data, error } = await query.limit(1);
+
+          if (error) {
+            console.warn(`Erro ao buscar estrutura de ${table.name}:`, error.message);
+            schemaInfo.push({
+              table: table.name,
+              error: error.message,
+              columns: [],
+              record_count: 0,
+              sample_row: null,
+            });
+            continue;
+          }
+
+          // Get total count
+          let countQuery = (supabase as any)
+            .from(table.name)
+            .select('*', { count: 'exact', head: true });
+          if (table.filterByUser) {
+            countQuery = countQuery.eq('user_id', user.id);
+          }
+          const { count } = await countQuery;
+
+          const rows = (data ?? []) as Record<string, unknown>[];
+          const sampleRow = rows.length > 0 ? rows[0] : null;
+          const columns = sampleRow
+            ? Object.keys(sampleRow).map((key) => ({
+                name: key,
+                type: sampleRow[key] === null ? 'unknown' : typeof sampleRow[key],
+                sample_value: sampleRow[key],
+              }))
+            : [];
+
+          schemaInfo.push({
+            table: table.name,
+            columns: columns.map((c) => c.name),
+            column_details: columns,
+            record_count: count ?? rows.length,
+            sample_row: sampleRow,
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Erro desconhecido';
+          console.error(`Falha ao exportar estrutura de ${table.name}:`, err);
+          schemaInfo.push({
+            table: table.name,
+            error: message,
+            columns: [],
+            record_count: 0,
+            sample_row: null,
+          });
+        }
+      }
+
+      const payload = {
+        exported_at: new Date().toISOString(),
+        project: 'MoneyHub',
+        user_id: user.id,
+        tables: schemaInfo,
+      };
+
+      const json = JSON.stringify(payload, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'schema-info.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setSchemaExported(true);
+      console.log('Estrutura exportada com sucesso:', payload);
+      setTimeout(() => setSchemaExported(false), 4000);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erro ao exportar estrutura';
+      setGlobalError(message);
+    } finally {
+      setExportingSchema(false);
+    }
+  };
+
   const totalRecords = stats
     ? Object.values(stats.recordCounts).reduce((sum, count) => sum + count, 0)
     : 0;
@@ -342,6 +453,36 @@ const BackupPage: React.FC = () => {
               </>
             )}
           </button>
+        </div>
+
+        <div className="pt-2 border-t border-gray-800">
+          <button
+            type="button"
+            onClick={handleExportSchema}
+            disabled={loading || copying || exportingSchema}
+            className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-xl bg-violet-600/80 hover:bg-violet-500 border border-violet-500/30 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+          >
+            {exportingSchema ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Exportando Estrutura...
+              </>
+            ) : schemaExported ? (
+              <>
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                Estrutura Exportada!
+              </>
+            ) : (
+              <>
+                <FileCode className="w-5 h-5" />
+                Exportar Estrutura
+              </>
+            )}
+          </button>
+          <p className="text-xs text-gray-500 mt-2 text-center">
+            Salva <code className="text-violet-300">schema-info.json</code> com nomes de tabelas,
+            colunas, contagem de registros e exemplo da primeira linha de cada tabela.
+          </p>
         </div>
 
         {globalError && (

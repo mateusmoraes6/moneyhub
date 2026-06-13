@@ -15,6 +15,7 @@ const CreditCardsPage = lazy(() => import('./pages/credit-cards/CreditCardsPage'
 const BankAccounts = lazy(() => import('./pages/bank-accounts/BankAccounts'));
 const FutureTransactions = lazy(() => import('./pages/future-transactions/FutureTransactions'));
 const BackupPage = lazy(() => import('./pages/BackupPage'));
+const RestorePage = lazy(() => import('./pages/RestorePage'));
 
 import SplashScreen from './components/common/SplashScreen';
 
@@ -97,6 +98,16 @@ function App() {
                   <PrivateRoute>
                     <Suspense fallback={<PageLoader />}>
                       <BackupPage />
+                    </Suspense>
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/restore"
+                element={
+                  <PrivateRoute>
+                    <Suspense fallback={<PageLoader />}>
+                      <RestorePage />
                     </Suspense>
                   </PrivateRoute>
                 }
